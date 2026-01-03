@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ScadenzaFacile Cloud</title>
+    
+    <!-- Libreria Scanner QR/Barcode -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href='data:application/manifest+json;base64,eyJuYW1lIjoiU2NhZGVuemFGYWNpbGUgQ2xvdWQiLCJzaG9ydF9uYW1lIjoiU2NhZGVuemEiLCJzdGFydF91cmwiOiIuLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiNmZmZmZmYiLCJ0aGVtZV9jb2xvciI6IiM2MjA1ODUiLCJpY29ucyI6W3sic3JjIjoiZGF0YTppbWFnZS9zdmcreG1sO2Jhc2U2NCxQSE4yWnlCM2FYUmxjbTVoYldVZ2JtRnRaVzUwUFNKMWMyVnlJanh5WldGMWMybHVaWFJqYnlVeU1ERXdJREV3TUNVaUlYWnhaWFI1YkdVZ2JtRnRaVzUwUFNKdlltcGxaQ0lnWTJOb1lYSnlaVzF3WlhNd2MzUnZjbVZ3WlhKelpTNHdJbTloWTI5a1pYSnphVzl1UFNJeU1EQXdJaUI0Yld4dWN6MGlhSFIwY0RvdkwzZDNkeTV3M25idlpYTndiM052Ym5RdlozVndkSE12MjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiM2MjA1ODUiLz48cGF0aCBkPSJNNTAgMjAgTDIwIDgwIEw4MCA4MCBaIiBmaWxsPSJ3aGl0ZSIvPjwvc3ZnPiIsInR5cGUiOiJpbWFnZS9zdmcreG1sIiwic2l6ZXMiOiIxOTJ4MTkyIDUxMng1MTIifV19'>
+
+    <style>
+        :root {
+            --primary: #6200ea;
+            --primary-dark: #3700b3;
+            --secondary: #03dac6;
+            --bg: #f5f5f5;
+            --surface: #ffffff;
+            --text: #000000;
+            --text-sec: #666666;
+            --danger: #b00020;
+            --warn: #ffab00;
+            --good: #4caf50;
+            --shadow: 0 2px 5px rgba(0,0,0,0.2);
+            --radius: 8px;
+        }
+
+        [data-theme="dark"] {
+            --bg: #121212;
+            --surface: #1e1e1e;
+            --text: #ffffff;
+            --text-sec: #bbbbbb;
+            --shadow: 0 2px 5px rgba(255,255,255,0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding-bottom: 80px; transition: background 0.3s; }
+
+        /* Header */
+        header { background: var(--primary); color: white; padding: 1rem; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); }
+        h1 { font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+        .sync-status { width: 10px; height: 10px; border-radius: 50%; background: #ccc; display: inline-block; }
+        .sync-active { background: #00ff00; box-shadow: 0 0 5px #00ff00; }
+        .sync-error { background: #ff0000; }
+        .icon-btn { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+
+        /* Tabs Navigation */
+        nav { position: fixed; bottom: 0; width: 100%; background: var(--surface); display: flex; justify-content: space-around; padding: 10px 0; box-shadow: 0 -2px 5px rgba(0,0,0,0.1); z-index: 100; }
+        nav button { background: none; border: none; color: var(--text-sec); font-size: 0.8rem; display: flex; flex-direction: column; align-items: center; width: 25%; cursor: pointer; }
+        nav button.active { color: var(--primary); font-weight: bold; }
+        nav button span { font-size: 1.2rem; margin-bottom: 2px; }
+
+        /* Main Containers */
+        .view { display: none; padding: 1rem; max-width: 800px; margin: 0 auto; }
+        .view.active { display: block; animation: fadeIn 0.3s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Cards & List */
+        .card { background: var(--surface); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        .card-title { font-weight: bold; font-size: 1.1rem; }
+        .card-subtitle { font-size: 0.85rem; color: var(--text-sec); margin-top: 4px; }
+        .card-meta { margin-top: 0.5rem; font-size: 0.9rem; display: flex; gap: 10px; flex-wrap: wrap; }
+        .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; color: white; font-weight: bold; }
+        .bg-red { background: var(--danger); }
+        .bg-yellow { background: var(--warn); color: black; }
+        .bg-green { background: var(--good); }
+        
+        .card-actions { margin-top: 1rem; display: flex; justify-content: flex-end; gap: 10px; }
+        button.action-btn { padding: 5px 10px; border: 1px solid var(--text-sec); border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; }
+        button.delete-btn { color: var(--danger); border-color: var(--danger); }
+
+        /* Form */
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 5px; font-size: 0.9rem; color: var(--text-sec); }
+        input, select, textarea { width: 100%; padding: 10px; border-radius: var(--radius); border: 1px solid #ccc; background: var(--surface); color: var(--text); font-size: 1rem; }
+        .primary-btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: var(--radius); font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        
+        /* Scanner */
+        #reader { width: 100%; margin-bottom: 1rem; display: none; overflow: hidden; border-radius: var(--radius); }
+        #reader.active { display: block; }
+        
+        /* Filters */
+        .filters { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 1rem; padding-bottom: 5px; -webkit-overflow-scrolling: touch; }
+        .filter-chip { padding: 5px 12px; background: var(--surface); border: 1px solid #ccc; border-radius: 16px; white-space: nowrap; cursor: pointer; font-size: 0.9rem; }
+        .filter-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Shopping List */
+        .shop-item { display: flex; align-items: center; padding: 10px; background: var(--surface); border-bottom: 1px solid #eee; }
+        .shop-item input[type="checkbox"] { width: 22px; height: 22px; margin-right: 15px; accent-color: var(--primary); }
+        .shop-item.checked span { text-decoration: line-through; color: var(--text-sec); }
+
+        /* Info Box */
+        .info-box { background: rgba(98, 0, 234, 0.1); border: 1px solid var(--primary); padding: 10px; border-radius: var(--radius); font-size: 0.9rem; margin-bottom: 1rem; }
+
+        .hidden { display: none !important; }
+        .text-center { text-align: center; margin-top: 2rem; color: var(--text-sec); }
+        
+        /* Loader */
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-left: 10px; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ScadenzaFacile <span id="sync-dot" class="sync-status" title="Stato Sync"></span></h1>
+        <button class="icon-btn" onclick="toggleTheme()" title="Cambia Tema">◑</button>
+    </header>
+
+    <!-- Navigation -->
+    <nav>
+        <button onclick="switchView('home')" class="active" id="nav-home">
+            <span>📦</span> Dispensa
+        </button>
+        <button onclick="switchView('add')" id="nav-add">
+            <span>➕</span> Aggiungi
+        </button>
+        <button onclick="switchView('shopping')" id="nav-shopping">
+            <span>🛒</span> Spesa
+        </button>
+        <button onclick="switchView('settings')" id="nav-settings">
+            <span>⚙️</span> Opzioni
+        </button>
+    </nav>
+
+    <!-- VIEW: Home (Dispensa) -->
+    <div id="view-home" class="view active">
+        <div class="filters">
+            <div class="filter-chip active" onclick="filterItems('all', this)">Tutti</div>
+            <div class="filter-chip" onclick="filterItems('Cibo', this)">Cibo</div>
+            <div class="filter-chip" onclick="filterItems('Farmaco', this)">Farmaci</div>
+            <div class="filter-chip" onclick="filterItems('expiring', this)">In Scadenza</div>
+        </div>
+        <button onclick="forceSync()" class="action-btn" style="width:100%; margin-bottom:1rem;">🔄 Aggiorna Dati (Cloud)</button>
+        <div id="inventory-list"></div>
+    </div>
+
+    <!-- VIEW: Aggiungi Prodotto -->
+    <div id="view-add" class="view">
+        <h2 style="margin-bottom: 1rem;">Nuovo Prodotto</h2>
+        
+        <button type="button" class="primary-btn" style="background: var(--secondary); margin-bottom: 1rem; color: black;" onclick="startScanner()">📷 Scansiona Barcode</button>
+        <div id="reader"></div>
+        <p id="scan-status" class="hidden">Ricerca prodotto...</p>
+
+        <form id="add-form" onsubmit="saveProduct(event)">
+            <div class="form-group">
+                <label>Nome Prodotto</label>
+                <input type="text" id="p-name" required placeholder="Es. Latte Intero">
+            </div>
+            <div class="form-group">
+                <label>Tipo</label>
+                <select id="p-type">
+                    <option value="Cibo">Cibo</option>
+                    <option value="Cosmetico">Cosmetico</option>
+                    <option value="Farmaco">Farmaco</option>
+                    <option value="Altro">Altro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Data Scadenza</label>
+                <input type="date" id="p-expiry" required>
+            </div>
+            <div class="form-group">
+                <label>Quantità</label>
+                <input type="number" id="p-qty" value="1" min="1">
+            </div>
+            <div class="form-group">
+                <label>Note</label>
+                <textarea id="p-notes" rows="2"></textarea>
+            </div>
+            <button type="submit" class="primary-btn">Salva in Dispensa</button>
+        </form>
+    </div>
+
+    <!-- VIEW: Lista Spesa -->
+    <div id="view-shopping" class="view">
+        <h2 style="margin-bottom: 1rem;">Lista della Spesa</h2>
+        <div style="margin-bottom: 1rem; display: flex; gap: 10px;">
+            <input type="text" id="quick-shop-add" placeholder="Voce veloce..." style="flex:1;">
+            <button onclick="addQuickShopItem()" class="action-btn" style="background:var(--primary); color:white;">+</button>
+        </div>
+        <div id="shopping-list"></div>
+        <button onclick="clearShoppingList()" class="action-btn delete-btn" style="margin-top: 1rem; width: 100%;">Pulisci completati</button>
+    </div>
+
+    <!-- VIEW: Impostazioni -->
+    <div id="view-settings" class="view">
+        <h2>Cloud Sync (Multi-Device)</h2>
+        <div class="card">
+            <div class="info-box">
+                Per condividere la dispensa, vai su <b>getpantry.cloud</b>, crea una Pantry e incolla qui l'ID su entrambi i telefoni.
+            </div>
+            <div class="form-group">
+                <label>Pantry Cloud ID</label>
+                <input type="text" id="pantry-id" placeholder="Es. 95b3... (UUID)">
+            </div>
+            <button onclick="saveCloudConfig()" class="primary-btn">Salva Configurazione</button>
+            <p id="cloud-msg" style="margin-top:5px; font-size:0.8rem;"></p>
+        </div>
+
+        <h2 style="margin-top:2rem;">Dati Locali</h2>
+        <div class="card">
+            <div class="card-actions" style="justify-content: center;">
+                <button onclick="exportData()" class="action-btn">Esporta Backup JSON</button>
+                <label class="action-btn" style="cursor: pointer;">
+                    Importa JSON <input type="file" onchange="importData(this)" style="display: none;">
+                </label>
+            </div>
+        </div>
+        <p class="text-center">ScadenzaFacile v2.0 Cloud</p>
+    </div>
+
+    <script>
+        // --- DATA MANAGEMENT ---
+        let inventory = JSON.parse(localStorage.getItem('sf_inventory')) || [];
+        let shoppingList = JSON.parse(localStorage.getItem('sf_shopping')) || [];
+        let currentFilter = 'all';
+        let pantryId = localStorage.getItem('sf_pantry_id') || '';
+        let syncInterval = null;
+
+        // --- CORE FUNCTIONS ---
+        function init() {
+            document.getElementById('pantry-id').value = pantryId;
+            renderInventory();
+            renderShoppingList();
+            checkNotifications();
+            
+            // Set default date to today for inputs
+            // const today = new Date().toISOString().split('T')[0];
+            
+            registerSW();
+
+            if(pantryId) {
+                startSync();
+            }
+        }
+
+        // --- CLOUD SYNC LOGIC (Pantry.cloud) ---
+        function saveCloudConfig() {
+            const id = document.getElementById('pantry-id').value.trim();
+            if(!id) {
+                alert("Inserisci un ID valido.");
+                return;
+            }
+            pantryId = id;
+            localStorage.setItem('sf_pantry_id', pantryId);
+            document.getElementById('cloud-msg').textContent = "ID salvato. Avvio sync...";
+            startSync();
+            forceSync(); // Initial pull
+        }
+
+        function startSync() {
+            const dot = document.getElementById('sync-dot');
+            dot.className = 'sync-status sync-active';
+            
+            if(syncInterval) clearInterval(syncInterval);
+            // Poll every 10 seconds to fetch changes from other device
+            syncInterval = setInterval(() => {
+                syncFromCloud(true); // true = silent mode
+            }, 10000);
+        }
+
+        async function syncToCloud() {
+            // Push local data to cloud
+            if(!pantryId) return;
+            const dot = document.getElementById('sync-dot');
+            
+            try {
+                const data = { inventory, shoppingList, lastUpdate: Date.now() };
+                const url = `https://getpantry.cloud/apiv1/pantry/${pantryId}/basket/scadenzafacile`;
+                
+                await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                console.log('Cloud upload success');
+                dot.style.background = '#00ff00';
+            } catch (e) {
+                console.error('Cloud upload fail', e);
+                dot.className = 'sync-status sync-error';
+            }
+        }
+
+        async function syncFromCloud(silent = false) {
+            // Pull data from cloud
+            if(!pantryId) return;
+            const dot = document.getElementById('sync-dot');
+
+            try {
+                const url = `https://getpantry.cloud/apiv1/pantry/${pantryId}/basket/scadenzafacile`;
+                const res = await fetch(url);
+                if(!res.ok) throw new Error('Network response was not ok');
+                
+                const data = await res.json();
+                
+                // Simple strategy: Cloud overwrite local if exists
+                if(data.inventory && data.shoppingList) {
+                    // Check if actually different to avoid re-rendering DOM unnecessarily
+                    const localStr = JSON.stringify({inventory, shoppingList});
+                    const remoteStr = JSON.stringify({inventory: data.inventory, shoppingList: data.shoppingList});
+                    
+                    if(localStr !== remoteStr) {
+                        inventory = data.inventory;
+                        shoppingList = data.shoppingList;
+                        localStorage.setItem('sf_inventory', JSON.stringify(inventory));
+                        localStorage.setItem('sf_shopping', JSON.stringify(shoppingList));
+                        
+                        renderInventory();
+                        renderShoppingList();
+                        if(!silent) alert("Dati aggiornati dal cloud!");
+                    }
+                }
+                dot.className = 'sync-status sync-active';
+            } catch (e) {
+                console.error('Cloud download fail', e);
+                // Don't show error to user in silent mode (polling)
+                if(!silent) alert("Impossibile scaricare dati. Controlla ID o connessione.");
+                dot.className = 'sync-status sync-error';
+            }
+        }
+
+        function forceSync() {
+            syncFromCloud(false);
+        }
+
+        function saveToStorage() {
+            // 1. Save Local
+            localStorage.setItem('sf_inventory', JSON.stringify(inventory));
+            localStorage.setItem('sf_shopping', JSON.stringify(shoppingList));
+            // 2. Push to Cloud
+            syncToCloud();
+        }
+
+        // --- VIEW NAVIGATION ---
+        function switchView(viewName) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`view-${viewName}`).classList.add('active');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+
+            if(viewName === 'home') renderInventory();
+            if(viewName === 'shopping') renderShoppingList();
+            
+            if(viewName !== 'add' && html5QrcodeScanner) stopScanner();
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', next);
+        }
+
+        // --- INVENTORY LOGIC ---
+        function getExpiryStatus(dateStr) {
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const exp = new Date(dateStr);
+            const diffTime = exp - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+
+            if (diffDays < 0) return { color: 'bg-red', text: `Scaduto (${Math.abs(diffDays)} gg)` };
+            if (diffDays <= 3) return { color: 'bg-red', text: `Tra ${diffDays} gg` };
+            if (diffDays <= 7) return { color: 'bg-yellow', text: `Tra ${diffDays} gg` };
+            return { color: 'bg-green', text: `${exp.toLocaleDateString()}` };
+        }
+
+        function renderInventory() {
+            const container = document.getElementById('inventory-list');
+            container.innerHTML = '';
+            
+            let filtered = inventory;
+            if (currentFilter !== 'all') {
+                if(currentFilter === 'expiring') {
+                    filtered = inventory.filter(i => {
+                        const days = (new Date(i.expiry) - new Date()) / (1000 * 3600 * 24);
+                        return days < 7;
+                    });
+                } else {
+                    filtered = inventory.filter(i => i.type === currentFilter);
+                }
+            }
+            
+            filtered.sort((a,b) => new Date(a.expiry) - new Date(b.expiry));
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-center">Nessun prodotto trovato.</p>';
+                return;
+            }
+
+            filtered.forEach((item) => {
+                const status = getExpiryStatus(item.expiry);
+                const originalIndex = inventory.findIndex(i => i.id === item.id); // Use ID for stability
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title">${item.name}</div>
+                            <div class="card-subtitle">${item.type} - Qty: ${item.qty}</div>
+                        </div>
+                        <span class="badge ${status.color}">${status.text}</span>
+                    </div>
+                    ${item.notes ? `<div class="card-meta">📝 ${item.notes}</div>` : ''}
+                    <div class="card-actions">
+                        <button onclick="consumeItem(${originalIndex})" class="action-btn delete-btn">🗑 Sposta in spesa</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterItems(filter, btn) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+            renderInventory();
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const newItem = {
+                id: Date.now() + Math.random().toString(16).slice(2),
+                name: document.getElementById('p-name').value,
+                type: document.getElementById('p-type').value,
+                expiry: document.getElementById('p-expiry').value,
+                qty: document.getElementById('p-qty').value,
+                notes: document.getElementById('p-notes').value,
+                added: new Date().toISOString()
+            };
+
+            inventory.push(newItem);
+            saveToStorage(); // Trigger sync
+            
+            document.getElementById('add-form').reset();
+            alert('Prodotto aggiunto!');
+            switchView('home');
+        }
+
+        function consumeItem(index) {
+            if(!confirm('Spostare nella lista della spesa?')) return;
+            const item = inventory[index];
+            shoppingList.push({
+                id: Date.now() + Math.random().toString(16).slice(2),
+                name: item.name,
+                checked: false
+            });
+            inventory.splice(index, 1);
+            saveToStorage(); // Trigger sync
+            renderInventory();
+        }
+
+        // --- SHOPPING LIST LOGIC ---
+        function renderShoppingList() {
+            const container = document.getElementById('shopping-list');
+            container.innerHTML = '';
+
+            if (shoppingList.length === 0) {
+                container.innerHTML = '<p class="text-center">Lista spesa vuota.</p>';
+                return;
+            }
+
+            shoppingList.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `shop-item ${item.checked ? 'checked' : ''}`;
+                div.innerHTML = `
+                    <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem(${index})">
+                    <span>${item.name}</span>
+                    <button onclick="removeShopItem(${index})" style="margin-left:auto; border:none; background:none; color:#999; font-size:1.2rem;">&times;</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addQuickShopItem() {
+            const input = document.getElementById('quick-shop-add');
+            if(!input.value) return;
+            shoppingList.push({ id: Date.now(), name: input.value, checked: false });
+            input.value = '';
+            saveToStorage();
+            renderShoppingList();
+        }
+
+        function toggleShopItem(index) {
+            shoppingList[index].checked = !shoppingList[index].checked;
+            saveToStorage();
+            renderShoppingList();
+        }
+
+        function removeShopItem(index) {
+            shoppingList.splice(index, 1);
+            saveToStorage();
+            renderShoppingList();
+        }
+
+        function clearShoppingList() {
+            shoppingList = shoppingList.filter(i => !i.checked);
+            saveToStorage();
+            renderShoppingList();
+        }
+
+        // --- SCANNER & API ---
+        let html5QrcodeScanner = null;
+
+        function startScanner() {
+            const readerDiv = document.getElementById('reader');
+            readerDiv.classList.add('active');
+            
+            if(html5QrcodeScanner) return;
+
+            if (typeof Html5Qrcode === 'undefined') {
+                alert("Libreria scanner offline. Inserisci manualmente.");
+                return;
+            }
+
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            
+            html5QrcodeScanner.start({ facingMode: "environment" }, config, onScanSuccess)
+            .catch(err => {
+                alert("Errore fotocamera: " + err);
+                readerDiv.classList.remove('active');
+            });
+        }
+
+        function stopScanner() {
+            if(html5QrcodeScanner) {
+                html5QrcodeScanner.stop().then(() => {
+                    document.getElementById('reader').classList.remove('active');
+                    html5QrcodeScanner.clear();
+                    html5QrcodeScanner = null;
+                }).catch(err => console.error(err));
+            }
+        }
+
+        function onScanSuccess(decodedText) {
+            stopScanner();
+            document.getElementById('scan-status').classList.remove('hidden');
+            
+            fetch(`https://world.openfoodfacts.org/api/v0/product/${decodedText}.json`)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('scan-status').classList.add('hidden');
+                if(data.status === 1) {
+                    document.getElementById('p-name').value = data.product.product_name || "";
+                    document.getElementById('p-type').value = "Cibo";
+                } else {
+                    alert("Prodotto non trovato, inserisci manualmente.");
+                }
+            })
+            .catch(() => {
+                document.getElementById('scan-status').classList.add('hidden');
+                alert("Errore API (Offline?)");
+            });
+        }
+
+        // --- NOTIFICATIONS ---
+        function checkNotifications() {
+            if (!("Notification" in window)) return;
+            
+            Notification.requestPermission().then(permission => {
+                if (permission === "granted") {
+                    const today = new Date();
+                    let count = 0;
+                    inventory.forEach(i => {
+                        const diff = (new Date(i.expiry) - today) / (1000 * 3600 * 24);
+                        if (diff <= 3) count++;
+                    });
+                    if (count > 0) new Notification("ScadenzaFacile", { body: `Hai ${count} prodotti in scadenza!` });
+                }
+            });
+        }
+
+        // --- EXPORT/IMPORT ---
+        function exportData() {
+            const data = { inventory, shoppingList };
+            const blob = new Blob([JSON.stringify(data)], {type: "application/json"});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = "scadenzafacile_backup.json";
+            a.click();
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.inventory) {
+                        inventory = data.inventory;
+                        shoppingList = data.shoppingList || [];
+                        saveToStorage();
+                        alert("Importato con successo!");
+                        location.reload();
+                    }
+                } catch(err) { alert("File non valido"); }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- SERVICE WORKER ---
+        function registerSW() {
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE_NAME = 'scadenza-cloud-v1';
+                    self.addEventListener('install', (e) => {
+                        e.waitUntil(caches.open(CACHE_NAME).then((cache) => {
+                            return cache.addAll(['./', 'index.html', 'https://unpkg.com/html5-qrcode']);
+                        }));
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
+                    });
+                `;
+                const blob = new Blob([swCode], {type: 'application/javascript'});
+                navigator.serviceWorker.register(URL.createObjectURL(blob))
+                    .catch(err => console.log('SW Error:', err));
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
